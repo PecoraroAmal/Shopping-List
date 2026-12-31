@@ -9,6 +9,7 @@ Lista degli acquisti personale: cosa voglio comprare, per chi, quanto mi convinc
 - Dal link il sito prende foto e prezzo (non tutti i negozi li concedono). Il prezzo è quello del momento in cui salvi: per rileggerlo, apri la voce, svuota il campo e salva. Puoi sempre scriverlo a mano; se la foto non compare, incolla l'indirizzo di un'immagine in **Nota e immagine**.
 - **Al carrello** mette la voce nella spesa: in basso vedi il totale, che segue il filtro scelto. Il carrello è interno al sito, non è quello del negozio.
 - Spunta **Comprato** per spostare la voce in "Comprati", poi scrivi la recensione con il suo voto.
+- La barra di ricerca cerca nel nome e nel link; accanto puoi ordinare per prezzo (le voci senza prezzo restano in fondo).
 - Puoi filtrare, modificare (matita) ed eliminare (cestino). La lista si aggiorna ogni 15 secondi e tiene al massimo 500 voci.
 
 ## Configurazione

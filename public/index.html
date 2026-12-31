@@ -89,6 +89,14 @@
     </section>
 
     <section id="listSection" hidden>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Cerca…" aria-label="Cerca per nome o link" autocomplete="off">
+        <select id="sort" aria-label="Ordina">
+          <option value="recent">Più recenti</option>
+          <option value="price-asc">Prezzo ↑</option>
+          <option value="price-desc">Prezzo ↓</option>
+        </select>
+      </div>
       <div id="filters" class="filters" role="group" aria-label="Filtro">
         <button type="button" data-filter="all" aria-pressed="true">Tutti</button>
         <button type="button" data-filter="me" aria-pressed="false">Per me</button>

@@ -17,6 +17,8 @@
   let device = store.get('spesa_device');
   let items = [];
   let filter = 'all';
+  let query = '';
+  let sort = 'recent';
   let editingId = null;
   let lastSnapshot = '';
   const drafts = new Map(); // recensioni scritte e non ancora salvate
@@ -379,23 +381,35 @@
     return li;
   }
 
+  // Ordina per prezzo mantenendo in fondo le voci senza prezzo
+  function byPrice(a, b) {
+    if (!a.price || !b.price) return Number(!a.price) - Number(!b.price);
+    return sort === 'price-asc' ? a.price - b.price : b.price - a.price;
+  }
+
   function render() {
-    const snapshot = JSON.stringify([items, filter]);
+    const snapshot = JSON.stringify([items, filter, query, sort]);
     if (snapshot === lastSnapshot) return;
     // Non ridisegnare mentre si scrive una recensione: si perderebbe il cursore
     if (document.activeElement?.closest('.review textarea')) return;
     lastSnapshot = snapshot;
 
-    const shown = items.filter((i) => filter === 'all' || i.forOther === (filter === 'other'));
+    const inFilter = items.filter((i) => filter === 'all' || i.forOther === (filter === 'other'));
+    const shown = inFilter.filter((i) => [i.name, i.link].some((v) => (v || '').toLowerCase().includes(query)));
     const toBuy = shown.filter((i) => !i.bought);
     const bought = shown.filter((i) => i.bought)
       .sort((a, b) => String(b.bought_at).localeCompare(String(a.bought_at)));
+    if (sort !== 'recent') {
+      toBuy.sort(byPrice);
+      bought.sort(byPrice);
+    }
 
     $('list').replaceChildren(...toBuy.map(entry));
     $('boughtList').replaceChildren(...bought.map(entry));
     $('boughtTitle').hidden = bought.length === 0;
     $('empty').hidden = shown.length > 0;
-    renderCart(shown);
+    $('empty').textContent = query ? 'Nessun risultato.' : 'Niente in lista.';
+    renderCart(inFilter); // la ricerca non cambia il totale della spesa
   }
 
   async function refresh() {
@@ -458,6 +472,18 @@
     for (const btn of $('filters').children) btn.setAttribute('aria-pressed', String(btn === chosen));
     render();
   });
+
+  $('search').addEventListener('input', () => {
+    query = $('search').value.trim().toLowerCase();
+    render();
+  });
+  $('sort').addEventListener('change', () => {
+    sort = $('sort').value;
+    render();
+  });
+  // Il browser può ripristinare la scelta precedente dopo un ricaricamento
+  sort = $('sort').value;
+  query = $('search').value.trim().toLowerCase();
 
   // Aggiornamento quando si torna sulla pagina e a intervalli
   document.addEventListener('visibilitychange', () => {
