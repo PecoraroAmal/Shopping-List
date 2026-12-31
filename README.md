@@ -1,0 +1,26 @@
+# Shopping-List
+
+Lista degli acquisti personale: cosa voglio comprare, per chi, quanto mi convince e com'è andata.
+
+## Uso
+
+- Alla prima apertura scrivi il nome del dispositivo e il token; l'ingranaggio riapre le impostazioni.
+- Aggiungi una voce con nome, link, **Per me** / **Per altri**, voto da 1 a 5 stelle e nota.
+- Dal link il sito prende la foto del prodotto e, per Amazon, la descrizione. Se la foto non compare, incolla l'indirizzo di un'immagine in **Nota e immagine** (non tutti i negozi concedono questi dati).
+- Spunta **Comprato** per spostare la voce in "Comprati", poi scrivi la recensione con il suo voto.
+- Puoi filtrare, modificare (matita) ed eliminare (cestino). La lista si aggiorna ogni 15 secondi e tiene al massimo 500 voci.
+
+## Configurazione
+
+| Variabile | Obbligatoria | Predefinito | Descrizione |
+|-----------|--------------|-------------|-------------|
+| `SHOPPING_TOKEN` | sì | | Token di accesso, almeno 16 caratteri (`openssl rand -hex 24`) |
+| `PORT` | no | `3220` | Porta locale |
+| `HOST` | no | `127.0.0.1` | Indirizzo di ascolto: lascialo così |
+| `DATA_FILE` | no | `data/items.json` | Percorso del file dati |
+
+Il repository è pubblico: non scrivere token o dati in file committati.
+
+## Crediti
+
+Icone [Font Awesome Free](https://fontawesome.com) (CC BY 4.0).

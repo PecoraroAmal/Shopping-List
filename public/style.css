@@ -1,0 +1,536 @@
+:root {
+  --bg: #ffffff;
+  --ink: #000000;
+  --muted: #8a8a8e;
+  --field: #f3f3f5;
+  --line: #ececee;
+  --card: #f6f6f8;
+  --card-shadow: none;
+  --primary: #000000;
+  --primary-ink: #ffffff;
+  --danger: #e5352b;
+  --success: #1e9e5a;
+  --dot-l: 50%;
+  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --ink: #ffffff;
+    --muted: #8e8e93;
+    --field: #141416;
+    --line: #1f1f22;
+    --card: #111113;
+    --card-shadow: inset 0 0 0 1px #1c1c1f;
+    --primary: #ffffff;
+    --primary-ink: #000000;
+    --danger: #ff5a4f;
+    --success: #3ad07f;
+    --dot-l: 62%;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Intestazione */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+h2 {
+  margin: 0 0 1.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Pannelli: nessun bordo, solo spazio */
+
+.panel {
+  margin-bottom: 2.5rem;
+}
+
+label {
+  display: block;
+  margin: 1.25rem 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+label:first-child {
+  margin-top: 0;
+}
+
+input:not([type="radio"], [type="checkbox"]),
+textarea {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* evita lo zoom automatico di Safari su iPhone */
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+  min-height: 7.5rem;
+}
+
+button {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.85rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+button.primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+button.ghost:hover {
+  opacity: 0.75;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.actions button {
+  font-size: 1.1rem;
+}
+
+/* Bottoni solo icona (impostazioni, copia, elimina) */
+button.icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+button.icon:hover {
+  background: var(--field);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.note {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.status {
+  min-height: 1.25rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--success);
+}
+
+.status.error,
+.error {
+  color: var(--danger);
+}
+
+button.wide {
+  width: 100%;
+  margin-top: 1.75rem;
+}
+
+/* Modulo */
+
+#itemForm > input {
+  margin-bottom: 0.6rem;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  margin-bottom: 0.6rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--field);
+}
+
+.choice label {
+  position: relative;
+  margin: 0;
+  text-align: center;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choice span {
+  display: block;
+  padding: 0.5rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.choice input:checked + span {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid var(--ink);
+}
+
+.rating-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.stars {
+  display: flex;
+  gap: 0.15rem;
+  color: var(--ink);
+}
+
+div.stars[role="img"] {
+  font-size: 0.8rem;
+}
+
+.stars button.icon {
+  color: var(--ink);
+}
+
+summary {
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+details textarea {
+  min-height: 5rem;
+}
+
+.actions {
+  display: flex;
+}
+
+.actions button {
+  flex: 1;
+}
+
+/* Filtri */
+
+.filters {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.filters button {
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+}
+
+.filters button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+.section-title {
+  margin: 2.5rem 0 1rem;
+}
+
+/* Lista: una card per voce */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.entry {
+  --h: 210;
+  min-width: 0;
+  padding: 1rem 1rem 0.6rem;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.entry-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+/* Anteprima 1:1, immagine intera senza ritagli */
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 1.6rem;
+}
+
+.thumb:has(img) {
+  background: #ffffff;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.entry-top > a {
+  flex-shrink: 0;
+  border-radius: 14px;
+}
+
+.entry-top > .thumb {
+  flex-shrink: 0;
+}
+
+.entry-body {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entry-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.entry-title a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.badge {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--field);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.entry-note {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.description {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.8rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.review {
+  margin-top: 0.6rem;
+}
+
+.review textarea {
+  min-height: 4.5rem;
+}
+
+button.small {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+.entry-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  min-width: 0;
+}
+
+/* Tag del dispositivo: puntino colorato + nome */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tag::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: hsl(var(--h) 70% var(--dot-l));
+}
+
+.entry-actions {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.entry-actions .delete {
+  color: var(--danger);
+}
+
+.empty {
+  margin: 3rem 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
