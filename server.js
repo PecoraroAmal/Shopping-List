@@ -11,7 +11,7 @@ const MAX_DEVICE = 30;
 const TEXT_LIMITS = { name: 200, note: 2000, link: 2000, image: 2000, person: 40, review: 4000 };
 const URL_FIELDS = ['link', 'image'];
 const RATING_FIELDS = ['rating', 'reviewRating'];
-const BOOL_FIELDS = ['forOther', 'bought'];
+const BOOL_FIELDS = ['forOther', 'bought', 'inCart'];
 
 // ---------- Archivio ----------
 
@@ -67,6 +67,12 @@ function readFields(body) {
       throw new BadRequest(`Voto non valido: ${key}`);
     }
     fields[key] = body[key];
+  }
+  if (body.price !== undefined) {
+    if (typeof body.price !== 'number' || !(body.price >= 0 && body.price <= 1e6)) {
+      throw new BadRequest('Prezzo non valido');
+    }
+    fields.price = Math.round(body.price * 100) / 100;
   }
   for (const key of BOOL_FIELDS) {
     if (body[key] === undefined) continue;
@@ -126,14 +132,15 @@ function createApp({ token, dataFile }) {
       const item = {
         id: crypto.randomUUID(),
         name: '', note: '', link: '', image: '', person: '', review: '',
-        rating: 0, reviewRating: 0, forOther: false, bought: false,
+        rating: 0, reviewRating: 0, forOther: false, bought: false, inCart: false,
         ...fields,
         preview: found?.image || '',
-        description: found?.description || '',
+        price: fields.price || found?.price || 0,
         device: device.slice(0, MAX_DEVICE),
         created_at: now,
         bought_at: fields.bought ? now : null,
       };
+      if (item.bought) item.inCart = false;
       commit([item, ...items]);
       res.status(201).json(item);
     } catch (err) {
@@ -148,10 +155,11 @@ function createApp({ token, dataFile }) {
       const current = items.find((i) => i.id === req.params.id);
       if (!current) return notFound();
 
-      // L'anteprima si ricerca se il link è cambiato o se la volta prima non era riuscita
+      // Il link si rilegge se è cambiato, o se mancano ancora foto o prezzo
+      const newLink = fields.link !== undefined && fields.link !== current.link;
       let found;
-      if (fields.link !== undefined && (fields.link !== current.link || !current.preview)) {
-        found = fields.link ? await fetchPreview(fields.link) : { image: '', description: '' };
+      if (fields.link !== undefined && (newLink || !current.preview || !(fields.price || current.price))) {
+        found = fields.link ? await fetchPreview(fields.link) : { image: '', price: 0 };
       }
 
       // Durante l'attesa la voce può essere cambiata o sparita
@@ -159,10 +167,14 @@ function createApp({ token, dataFile }) {
       if (!latest) return notFound();
       const item = { ...latest, ...fields };
       if (found) {
-        item.preview = found.image;
-        item.description = found.description;
+        // A link invariato una lettura fallita non cancella ciò che c'era già
+        item.preview = found.image || (newLink ? '' : latest.preview);
+        // Un prezzo scritto a mano vince; con un link nuovo quello vecchio si sostituisce
+        const typed = fields.price && fields.price !== latest.price;
+        if (!typed && (newLink || !item.price)) item.price = found.price;
       }
       if (item.bought !== latest.bought) item.bought_at = item.bought ? new Date().toISOString() : null;
+      if (item.bought) item.inCart = false; // ciò che è comprato non conta più nella spesa
 
       commit(items.map((i) => (i.id === item.id ? item : i)));
       res.json(item);

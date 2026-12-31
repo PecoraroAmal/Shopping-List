@@ -1,6 +1,6 @@
 'use strict';
 
-// Ricava dalla pagina del link l'immagine del prodotto e, per Amazon, la descrizione.
+// Ricava dalla pagina del link l'immagine e il prezzo del prodotto.
 // Il link lo sceglie l'utente, quindi il server non deve mai collegarsi a indirizzi interni.
 
 const dns = require('dns');
@@ -12,7 +12,6 @@ const zlib = require('zlib');
 const TIMEOUT_MS = 6000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 4;
-const MAX_DESCRIPTION = 2000;
 
 const privateV4 = new net.BlockList();
 for (const [address, prefix] of [
@@ -99,38 +98,37 @@ function attributes(tag) {
   return attrs;
 }
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', lrm: '', rlm: '' };
-
-function decodeEntities(text) {
-  return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code) => {
-    if (code[0] !== '#') return ENTITIES[code.toLowerCase()] ?? whole;
-    const n = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1));
-    return n <= 0x10ffff ? String.fromCodePoint(n) : whole;
-  });
-}
-
-// I punti "Informazioni su questo articolo" di Amazon, uno per riga, come testo semplice
-function findDescription(html) {
-  const start = html.indexOf('id="feature-bullets"');
-  if (start < 0) return '';
-  const end = html.indexOf('</ul>', start);
-  if (end < 0) return '';
-  return [...html.slice(start, end).matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)]
-    .map((m) => decodeEntities(m[1].replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .map((line) => '• ' + line)
-    .join('\n')
-    .slice(0, MAX_DESCRIPTION);
-}
-
-// Estrae og:image, twitter:image o la foto principale di Amazon come indirizzo assoluto http(s)
-function findImage(html, baseUrl) {
+// Raccoglie i tag <meta> della pagina: nome o property -> contenuto
+function metaTags(html) {
   const found = {};
   for (const [tag] of html.matchAll(/<meta\s[^>]*>/gi)) {
     const attrs = attributes(tag);
     const key = (attrs.property || attrs.name || '').toLowerCase();
     if (attrs.content) found[key] ??= attrs.content;
   }
+  return found;
+}
+
+// Prezzo in euro (0 se non c'è o è in un'altra valuta): Amazon, meta tag o dati strutturati
+function findPrice(html) {
+  // Su Amazon la prima offerta è quella del nuovo; le successive sono usato e simili
+  const amazon = html.match(/customerVisiblePrice\]\[amount\]"\s+value="([\d.]+)"/);
+  const meta = metaTags(html);
+  let raw = amazon?.[1] || meta['product:price:amount'] || meta['og:price:amount'];
+  let currency = amazon
+    ? html.match(/customerVisiblePrice\]\[currencyCode\]"\s+value="(\w+)"/)?.[1]
+    : meta['product:price:currency'] || meta['og:price:currency'];
+  if (!raw) {
+    raw = html.match(/"price"\s*:\s*"?(\d+(?:\.\d+)?)"?/)?.[1];
+    currency = html.match(/"priceCurrency"\s*:\s*"(\w+)"/)?.[1];
+  }
+  const price = Math.round(Number(raw) * 100) / 100;
+  return currency === 'EUR' && price > 0 && price <= 1e6 ? price : 0;
+}
+
+// Estrae og:image, twitter:image o la foto principale di Amazon come indirizzo assoluto http(s)
+function findImage(html, baseUrl) {
+  const found = metaTags(html);
   // Amazon non ha og:image: la foto sta nel tag con id "landingImage"
   const main = attributes(html.match(/<img\s[^>]*id="(?:landingImage|imgBlkFront)"[^>]*>/i)?.[0]
     || html.match(/<img\s[^>]*data-old-hires="http[^>]*>/i)?.[0] || '');
@@ -145,9 +143,9 @@ function findImage(html, baseUrl) {
   }
 }
 
-// Restituisce { image, description }; i campi restano vuoti se il sito non li concede
+// Restituisce { image, price }; i campi restano vuoti se il sito non li concede
 async function fetchPreview(link) {
-  const nothing = { image: '', description: '' };
+  const nothing = { image: '', price: 0 };
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   try {
     let url = new URL(link);
@@ -165,7 +163,7 @@ async function fetchPreview(link) {
       }
       const html = await readText(res);
       res.destroy();
-      return { image: findImage(html, url), description: findDescription(html) };
+      return { image: findImage(html, url), price: findPrice(html) };
     }
     return nothing;
   } catch (err) {

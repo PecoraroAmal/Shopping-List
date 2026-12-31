@@ -57,6 +57,9 @@
         <label for="link" class="visually-hidden">Link del prodotto</label>
         <input id="link" type="url" maxlength="2000" placeholder="Link del prodotto" autocomplete="off">
 
+        <label for="price" class="visually-hidden">Prezzo in euro</label>
+        <input id="price" inputmode="decimal" maxlength="15" placeholder="Prezzo € (vuoto: preso dal link)" autocomplete="off">
+
         <div class="choice" role="radiogroup" aria-label="Per chi è">
           <label><input type="radio" name="forWho" value="me" checked><span>Per me</span></label>
           <label><input type="radio" name="forWho" value="other"><span>Per altri</span></label>
@@ -95,6 +98,10 @@
       <h2 id="boughtTitle" class="section-title" hidden>Comprati</h2>
       <ul id="boughtList" class="list"></ul>
       <p id="empty" class="empty" hidden>Niente in lista.</p>
+      <div id="cart" class="cart" hidden>
+        <span><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> <span id="cartLabel"></span></span>
+        <strong id="cartTotal"></strong>
+      </div>
     </section>
   </main>
 

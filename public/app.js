@@ -20,7 +20,15 @@
   let editingId = null;
   let lastSnapshot = '';
   const drafts = new Map(); // recensioni scritte e non ancora salvate
-  const openDescriptions = new Set(); // restano aperte quando la lista si ridisegna
+
+  const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+
+  // "1.299,90 €" o "1299.9" -> numero; vuoto -> 0; testo non valido -> NaN
+  function parsePrice(text) {
+    let value = text.replace(/[€\s]/g, '');
+    if (value.includes(',')) value = value.replace(/\./g, '').replace(',', '.');
+    return /^\d*(\.\d{1,2})?$/.test(value) ? Number(value) : NaN;
+  }
 
   // ---------- Utilità ----------
 
@@ -170,6 +178,7 @@
     editingId = item ? item.id : null;
     $('itemForm').reset();
     for (const key of ['name', 'link', 'note', 'image', 'person']) $(key).value = item ? item[key] : '';
+    $('price').value = item?.price ? String(item.price).replace('.', ',') : '';
     if (item?.forOther) $('itemForm').elements.forWho.value = 'other';
     setFormRating(item ? item.rating : 0);
     syncPerson();
@@ -190,7 +199,12 @@
       person: forOther ? $('person').value.trim() : '',
       forOther,
       rating: formRating,
+      price: parsePrice($('price').value),
     };
+    if (Number.isNaN(body.price)) {
+      setStatus('Prezzo non valido: scrivi ad esempio 19,90.', true);
+      return;
+    }
     if (!body.name) {
       setStatus('Scrivi cosa vuoi comprare.', true);
       return;
@@ -272,6 +286,31 @@
     return box;
   }
 
+  function cartButton(item) {
+    const btn = el('button', item.inCart ? 'small in-cart' : 'small');
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(Boolean(item.inCart)));
+    btn.append(icon(`fa-solid ${item.inCart ? 'fa-check' : 'fa-cart-plus'}`), item.inCart ? ' Nel carrello' : ' Al carrello');
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      if (!await change(itemPath(item), 'PATCH', { inCart: !item.inCart })) btn.disabled = false;
+    });
+    return btn;
+  }
+
+  // Totale del carrello, limitato alle voci del filtro scelto
+  function renderCart(shown) {
+    const cart = shown.filter((i) => i.inCart && !i.bought);
+    // Somma in centesimi, per non accumulare errori di arrotondamento
+    const total = cart.reduce((sum, i) => sum + Math.round((i.price || 0) * 100), 0) / 100;
+    const missing = cart.filter((i) => !i.price).length;
+    let label = `Carrello (${cart.length})`;
+    if (missing) label += `, ${missing} senza prezzo`;
+    $('cartLabel').textContent = label;
+    $('cartTotal').textContent = euro.format(total);
+    $('cart').hidden = cart.length === 0;
+  }
+
   function entry(item) {
     const li = el('li', 'entry');
     li.style.setProperty('--h', hueFor(item.device));
@@ -281,6 +320,7 @@
     title.append(item.link ? externalLink(item.link, item.name) : item.name);
     const who = item.forOther ? `Per ${item.person || 'altri'}` : 'Per me';
     body.append(title, el('span', 'badge', who));
+    if (item.price) body.append(el('strong', 'price', euro.format(item.price)));
     if (item.rating) body.append(stars(item.rating, null, 'Voto'));
     if (item.note) body.append(el('p', 'entry-note', item.note));
 
@@ -330,18 +370,10 @@
     const foot = el('div', 'entry-foot');
     foot.append(meta, actions);
     li.append(top);
-    if (item.description) {
-      const details = el('details', 'description');
-      details.dataset.id = item.id;
-      details.open = openDescriptions.has(item.id);
-      details.addEventListener('toggle', () => {
-        if (details.open) openDescriptions.add(item.id);
-        else openDescriptions.delete(item.id);
-      });
-      details.append(el('summary', '', 'Descrizione'), el('p', 'entry-note', item.description));
-      li.append(details);
-    }
-    li.append(bought);
+    const actionsRow = el('div', 'entry-buy');
+    actionsRow.append(bought);
+    if (!item.bought) actionsRow.append(cartButton(item));
+    li.append(actionsRow);
     if (item.bought) li.append(reviewBlock(item));
     li.append(foot);
     return li;
@@ -363,6 +395,7 @@
     $('boughtList').replaceChildren(...bought.map(entry));
     $('boughtTitle').hidden = bought.length === 0;
     $('empty').hidden = shown.length > 0;
+    renderCart(shown);
   }
 
   async function refresh() {
